@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}</style>
+<title>Resgate do Mangue</title>
+<meta name="theme-color" content="#102a24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap">
+<script>
+/* ==============================================================
+   RESGATE DO MANGUE — ÁREA DO PROFESSOR
+   Pode usar, modificar e publicar livremente com fins educativos.
+   Mude os textos entre aspas. Mantenha vírgulas e chaves.
+   "certa" é a posição da resposta correta: 0, 1 ou 2.
+   ============================================================== */
+const CONFIG = {
+  heroi: "Maré",
+  vidas: 3,
+  fases: [
+    { nome:"Fase 1: Lama e raízes",
+      missao:"Recolha todo o lixo e chegue à bandeira. Cuidado para não cair no canal.",
+      pergunta:"Por que as raízes do manguezal são importantes?",
+      opcoes:["Servem apenas de enfeite","Protegem a margem e abrigam filhotes de muitos animais","Impedem a maré de existir"],
+      certa:1, dica:"Pense em erosão e em berçário." },
+    { nome:"Fase 2: O canal poluído",
+      missao:"Pule os tonéis que rolam pela lama e recolha o lixo.",
+      pergunta:"Qual frase apresenta um argumento, e não só uma opinião?",
+      opcoes:["Lixo no mangue é muito feio.","Eu não gosto de ver lixo.","O lixo deve ser retirado, pois o plástico se fragmenta e contamina o alimento."],
+      certa:2, dica:"Procure a frase que apresenta uma razão." },
+    { nome:"Fase 3: O alto do mangue",
+      missao:"Suba até a antena da rádio comunitária, recolhendo o lixo preso nos galhos.",
+      pergunta:"Em uma proposta de intervenção, o que não pode faltar?",
+      opcoes:["Quem vai agir, o que fará e como","Somente uma reclamação","Um ponto de exclamação"],
+      certa:0, dica:"Uma proposta precisa sair do papel." }
+  ],
+  chamadaFinal:"Escreva um recado à comunidade de Cairu. Conte o que ameaça o manguezal, explique por que isso importa e proponha quem pode agir e de que forma."
+};
+</script>
+<style>
+:root {
+  color-scheme: dark;
+  --fundo: #0a201b;
+  --painel: #15362e;
+  --borda: #41695a;
+  --texto: #fff7e7;
+  --suave: #c1d8ca;
+  --ouro: #ffca76;
+  --folha: #a3e1ae;
+  --erro: #ffb1a6;
+  --titulo: "Pixelify Sans", ui-monospace, monospace;
+  --corpo: "Nunito Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #234c3e, transparent 36rem), var(--fundo);
+  color: var(--texto);
+  font: 1rem/1.5 var(--corpo);
+}
+main {
+  width: min(100%, 780px);
+  margin-inline: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: grid;
+  gap: 12px;
+}
+h1, h2, p, dl, dd { margin: 0 }
+h1, h2 { font-family: var(--titulo); line-height: 1.07; text-wrap: balance }
+h1 { font-size: clamp(1.7rem, 6vw, 3.25rem) }
+h2 { font-size: clamp(1.55rem, 4.5vw, 2.2rem) }
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.local { color: var(--folha); font-size: .825rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase }
+.acoes { display: flex; gap: 6px }
+button {
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--painel);
+  color: var(--texto);
+  font: 800 1rem var(--corpo);
+  padding: 8px 11px;
+}
+button:hover { border-color: var(--folha) }
+button:disabled { cursor: default }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px }
+.pri { background: var(--ouro); border-color: var(--ouro); color: #251a0e }
+.pri:hover { border-color: #fff0b8 }
+#placar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+#placar div { background: #14362e; border: 1px solid var(--borda); border-radius: 10px; padding: 4px 7px; text-align: center }
+#placar dt { color: var(--suave); font-size: .78rem }
+#placar dd { font-weight: 800; font-variant-numeric: tabular-nums }
+#pLixo { color: var(--folha) }
+#coleta { display: block; width: 100%; height: 5px; margin: 2px auto 0; accent-color: var(--folha) }
+.campo { position: relative; border: 1px solid var(--borda); border-radius: 15px; overflow: hidden; background: #101e19 }
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 51vh;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #101e19;
+}
+canvas:focus-visible { outline-offset: -4px }
+.campo:has(#painel:not([hidden])) canvas { opacity: .24 }
+#painel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  margin: -36px 8px 8px;
+  padding: clamp(14px, 4vw, 30px);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: #15362e;
+}
+.campo:has(#painel:not([hidden])) canvas { max-height: min(31vh, 225px) }
+#painel .op { text-align: left; font-weight: 700; padding: 12px }
+#painel .op:disabled { color: var(--erro); border-color: var(--erro) }
+#painel .botoes { display: flex; flex-wrap: wrap; gap: 8px }
+#painel .botoes button { flex: 1 1 155px }
+#info { color: var(--suave); min-height: 3em; font-size: .9375rem }
+#controles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#controles button { min-height: 58px; touch-action: none; -webkit-touch-callout: none }
+#controles button.ativo { outline: 2px solid var(--folha); outline-offset: -4px; filter: brightness(.86) }
+.ajuda { color: var(--suave); font-size: .875rem }
+textarea { width: 100%; min-height: 116px; resize: vertical; padding: 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit }
+.bad { color: var(--erro) }
+.ok { color: var(--folha) }
+@media (max-width: 410px) {
+  main { gap: 8px }
+  .acoes button { padding-inline: 7px; font-size: .8125rem }
+}
+</style>
+
+</head>
+<body>
+<main>
+  <header class="topo">
+    <div><p class="local">Cairu · Bahia</p><h1>Resgate do Mangue</h1></div>
+    <div class="acoes">
+      <button type="button" id="som" aria-pressed="true">Som</button>
+      <button type="button" id="pausa" hidden>Pausar</button>
+    </div>
+  </header>
+  <dl id="placar" hidden aria-label="Placar">
+    <div><dt>Fase</dt><dd id="pFase"></dd></div>
+    <div><dt>Resíduos</dt><dd id="pLixo"></dd><dd><progress id="coleta" aria-label="Progresso de coleta"></progress></dd></div>
+    <div><dt>Vidas</dt><dd id="pVidas"></dd></div>
+    <div><dt>Pontos</dt><dd id="pPontos"></dd></div>
+  </dl>
+  <div class="campo">
+    <canvas id="tela" width="320" height="200" tabindex="-1" aria-label="Cenário do jogo" aria-describedby="info ajuda"></canvas>
+    <section id="painel" aria-labelledby="painel-titulo"></section>
+  </div>
+  <div id="controles" hidden role="group" aria-label="Controles do jogo">
+    <button type="button" data-k="esq" aria-label="Andar para a esquerda">←</button>
+    <button type="button" data-k="dir" aria-label="Andar para a direita">→</button>
+    <button type="button" data-k="pulo" class="pri">Pular</button>
+  </div>
+  <p id="info" role="status" hidden></p>
+  <p id="ajuda" class="ajuda" hidden>Toque nas setas para andar e em Pular para saltar. No teclado, use as setas ou A e D, espaço para pular e Shift para correr.</p>
+</main>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id),cv=$("tela"),g=cv.getContext("2d");
+const VW=320,VH=200,GRAV=900,PULO=300;
+const P=(x,y,w)=>({x,y,w});
+/* Fases: chão e raízes são P(x, altura, largura). Altura maior = mais baixo. */
+const NIVEIS=[
+ {larg:1100,alt:200,inicio:[20,170],meta:[1060,170],
+  chao:[P(0,170,260),P(295,170,225),P(556,170,244),P(836,170,264)],
+  raizes:[P(140,132,60),P(370,132,55),P(450,98,55),P(650,132,60),P(900,132,60)],
+  lixo:[[90,160,"garrafa"],[170,122,"lata"],[340,160,"sacola"],[477,88,"pilha"],[680,122,"rede"],[930,122,"garrafa"],[1000,160,"lata"]],
+  toneis:[]},
+ {larg:1200,alt:200,inicio:[20,170],meta:[1160,170],
+  chao:[P(0,170,330),P(368,170,320),P(726,170,474)],
+  raizes:[P(220,132,55),P(480,132,60),P(560,98,55),P(850,132,55),P(1030,132,60)],
+  lixo:[[100,160,"sacola"],[247,122,"garrafa"],[420,160,"lata"],[587,88,"rede"],[877,122,"pilha"],[1060,122,"sacola"]],
+  toneis:[{x:150,a:130,b:200,v:30},{x:520,a:430,b:640,v:45},{x:800,a:760,b:840,v:35},{x:960,a:920,b:1110,v:55}]},
+ {larg:320,alt:560,inicio:[20,540],meta:[160,108],
+  chao:[P(0,540,320)],
+  raizes:[P(40,504,70),P(130,468,70),P(220,432,70),P(130,396,70),P(40,360,70),P(130,324,70),P(220,288,70),P(130,252,70),P(40,216,70),P(130,180,70),P(220,144,70),P(110,108,90)],
+  lixo:[[165,458,"garrafa"],[255,422,"sacola"],[75,350,"rede"],[255,278,"lata"],[75,206,"pilha"],[255,134,"garrafa"]],
+  toneis:[]}
+];
+const keys={esq:false,dir:false,pulo:false,corre:false};
+let n=0,pontos=0,st=null,rodando=false,puloAntes=false,puloPedido=false;
+
+function carregar(i){
+  n=i;const L=NIVEIS[i];
+  st={L,x:L.inicio[0],y:L.inicio[1],vx:0,vy:0,chao:true,lado:1,vidas:CONFIG.vidas,inv:0,t:0,
+    seguro:[...L.inicio],lixo:L.lixo.map(a=>({x:a[0],y:a[1],tipo:a[2],pego:false})),
+    toneis:L.toneis.map(o=>({...o,d:1})),pontosIni:pontos};
+  placar();$("info").textContent=CONFIG.fases[i].missao;desenhar();
+}
+function placar(){
+  const recolhidos=st.lixo.filter(l=>l.pego).length;
+  $("pFase").textContent=`${n+1}/${NIVEIS.length}`;
+  $("pLixo").textContent=`${recolhidos}/${st.lixo.length}`;
+  $("coleta").max=st.lixo.length;
+  $("coleta").value=recolhidos;
+  $("pVidas").textContent=Math.max(0,st.vidas);
+  $("pPontos").textContent=pontos;
+}
+
+function dano(caiu){
+  st.vidas--;st.inv=1.5;som(110,.25);
+  if(st.vidas<=0){pausar();placar();return painel("Fim das vidas","<p>A maré venceu desta vez. Tente a fase de novo.</p>",[["Recomeçar a fase",()=>{pontos=st.pontosIni;carregar(n);jogar()}]])}
+  if(caiu){[st.x,st.y]=st.seguro;st.vx=st.vy=0;st.chao=true;$("info").textContent="Você caiu no canal. Pegue impulso e pule antes da beirada."}
+  else $("info").textContent="Um tonel acertou você. Pule por cima dele.";
+  placar();
+}
+function passo(dt){
+  const L=st.L;st.t+=dt;st.inv=Math.max(0,st.inv-dt);
+  const dir=(keys.dir?1:0)-(keys.esq?1:0);if(dir)st.lado=dir;
+  st.vx=dir*(keys.corre?135:92);
+  if((puloPedido||(keys.pulo&&!puloAntes))&&st.chao){st.vy=-PULO;st.chao=false;som(420,.07)}
+  puloAntes=keys.pulo;
+  puloPedido=false;
+  const antes=st.y;
+  st.x=Math.max(6,Math.min(L.larg-6,st.x+st.vx*dt));
+  st.vy=Math.min(420,st.vy+GRAV*dt);st.y+=st.vy*dt;st.chao=false;
+  for(const p of [...L.chao,...L.raizes]){
+    if(st.vy>=0&&antes<=p.y+.01&&st.y>=p.y&&st.x+4>p.x&&st.x-4<p.x+p.w){st.y=p.y;st.vy=0;st.chao=true;
+      if(L.chao.includes(p))st.seguro=[Math.max(p.x+14,Math.min(p.x+p.w-14,st.x<p.x+p.w/2?p.x+20:p.x+p.w-30)),p.y];
+    }
+  }
+  if(st.y>L.alt+30)return dano(true);
+  for(const l of st.lixo)if(!l.pego&&Math.abs(l.x-st.x)<13&&Math.abs(l.y-(st.y-10))<18){l.pego=true;pontos+=10;som(760,.09);placar();$("info").textContent=DICAS[l.tipo]}
+  for(const o of st.toneis){o.x+=o.v*o.d*dt;if(o.x>o.b){o.x=o.b;o.d=-1}if(o.x<o.a){o.x=o.a;o.d=1}
+    if(!st.inv&&Math.abs(o.x-st.x)<11&&st.y>156){dano(false);if(!rodando)return}}
+  if(Math.abs(st.x-L.meta[0])<16&&Math.abs(st.y-L.meta[1])<4){
+    const falta=st.lixo.filter(l=>!l.pego).length;
+    if(falta){
+      const aviso=`Ainda falta recolher ${falta} ${falta>1?"itens":"item"}. Volte para buscar.`;
+      if($("info").textContent!==aviso)$("info").textContent=aviso;
+    }
+    else{pausar();pontos+=st.vidas*20;placar();som(900,.3);pergunta()}
+  }
+}
+const DICAS={garrafa:"Garrafa plástica recolhida. Ela viraria microplástico.",lata:"Lata recolhida. O metal pode ser reciclado.",sacola:"Sacola recolhida. Ela pode sufocar animais.",pilha:"Pilha recolhida. Leve a um ponto de coleta, pois contamina a água.",rede:"Rede abandonada recolhida. Chega de pesca fantasma."};
+
+function r(c,x,y,w,h){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function lixoSprite(t,x,y){
+  r("rgba(255,255,200,.55)",x-8,y-8,16,16);
+  if(t==="garrafa"){r("#2d6fb5",x-3,y-3,6,10);r("#2d6fb5",x-1,y-6,2,3);r("#d33",x-1,y-7,2,2)}
+  if(t==="lata"){r("#7d8790",x-4,y-5,8,11);r("#d8432f",x-4,y-2,8,5)}
+  if(t==="sacola"){r("#fff",x-5,y-2,10,9);r("#fff",x-4,y-6,2,4);r("#fff",x+2,y-6,2,4)}
+  if(t==="pilha"){r("#222",x-3,y-5,6,12);r("#e8b417",x-3,y-5,6,4);r("#bbb",x-1,y-7,2,2)}
+  if(t==="rede"){for(let i=-6;i<=6;i+=4){r("#33505c",x+i,y-6,1,13);r("#33505c",x-6,y+i,13,1)}}
+}
+function desenhar(){
+  const L=st.L,cx=Math.round(Math.max(0,Math.min(L.larg-VW,st.x-VW/2))),cy=Math.round(Math.max(0,Math.min(L.alt-VH,st.y-VH*.65)));
+  r(n===1?"#b9b79a":n===2?"#f0b880":"#8fd0d6",0,0,VW,VH);
+  r("#fff1b0",262,18,22,22);
+  for(let i=-1;i<20;i++){const x=i*74-cx*.35;r("#5a8f74",x+30,70,5,100);r("#5a8f74",x+8,52+(i&1)*14,50,30);r("#5a8f74",x+18,40+(i&1)*14,30,14)}
+  g.save();g.translate(-cx,-cy);
+  r(n===1?"#4d5a45":"#2a7f8c",0,L.alt-18,L.larg,60);
+  for(let x=0;x<L.larg;x+=26)r("#9bd6d3",x+Math.sin(st.t*2+x)*4,L.alt-15,10,2);
+  if(n===2){r("#5b3a29",150,100,20,440);for(let y=130;y<520;y+=72){r("#2f6b45",-6,y,46,24);r("#2f6b45",282,y+34,46,24)}}
+  for(const p of L.chao){r("#6e533d",p.x,p.y,p.w,L.alt-p.y+10);r("#a88761",p.x,p.y,p.w,4);for(let x=p.x+8;x<p.x+p.w-4;x+=23)r("#52402f",x,p.y+11+(x%3)*3,5,2)}
+  for(const p of L.raizes){r("#7a4a2b",p.x,p.y,p.w,7);r("#b47a45",p.x,p.y,p.w,2);if(n<2){r("#5b3a29",p.x+6,p.y+7,3,13);r("#5b3a29",p.x+p.w-9,p.y+7,3,13)}else r("#3d8055",p.x+4,p.y+7,12,4)}
+  const [mx,my]=L.meta;
+  if(n<2){r("#eee",mx,my-38,2,38);r("#ffb13b",mx+2,my-38,18,11)}
+  else{r("#ddd",mx-1,my-52,3,52);for(let i=0;i<4;i++)r("#ddd",mx-12+i*3,my-52+i*10,25-i*6,2);r(Math.floor(st.t*3)%2?"#f33":"#faa",mx-2,my-57,5,5)}
+  /* caranguejos amigos */
+  for(const p of L.chao){const x=p.x+p.w*.62+Math.sin(st.t+p.x)*14;r("#e2522b",x-5,p.y-6,10,5);r("#e2522b",x-8,p.y-9,3,4);r("#e2522b",x+5,p.y-9,3,4);r("#111",x-3,p.y-8,2,2);r("#111",x+1,p.y-8,2,2)}
+  for(const l of st.lixo)if(!l.pego)lixoSprite(l.tipo,l.x,l.y+Math.round(Math.sin(st.t*3+l.x)*2));
+  for(const o of st.toneis){r("#3a3f45",o.x-7,156,14,14);r("#c9d13a",o.x-7,160+(Math.floor(o.x/4)%3),14,3);r("#111",o.x-2,164,4,4)}
+  if(!(st.inv&&Math.floor(st.t*12)%2)){
+    const x=st.x,y=st.y,anda=st.vx&&st.chao?Math.floor(st.t*10)%2:0;
+    r("#ffd23f",x-7,y-22,14,3);r("#ffd23f",x-4,y-26,8,4);r("#8d5a3b",x-4,y-19,8,6);r("#111",x+(st.lado>0?1:-3),y-17,2,2);
+    r("#e8483a",x-5,y-13,10,8);r("#e9e2c8",x-(st.lado>0?9:-5),y-13,4,7);
+    r("#24424f",x-5,y-5,4,5-anda*2);r("#24424f",x+1,y-5,4,3+anda*2);
+  }
+  g.restore();
+}
+
+let ultimo=0,id=0;
+function ciclo(t){if(!rodando)return;const dt=Math.min(.033,(t-ultimo)/1000||0);ultimo=t;passo(dt);desenhar();if(rodando)id=requestAnimationFrame(ciclo)}
+function soltar(){
+  for(const k in keys)keys[k]=false;
+  for(const b of document.querySelectorAll("#controles button"))b.classList.remove("ativo");
+  puloAntes=false;
+  puloPedido=false;
+}
+function jogar(){
+  $("painel").hidden=true;
+  for(const nome of ["placar","controles","pausa","info","ajuda"])$(nome).hidden=false;
+  cancelAnimationFrame(id);
+  rodando=true;
+  ultimo=performance.now();
+  id=requestAnimationFrame(ciclo);
+  cv.focus({preventScroll:true});
+  cv.scrollIntoView({block:"nearest"});
+}
+function pausar(){
+  rodando=false;
+  cancelAnimationFrame(id);
+  soltar();
+  $("pausa").hidden=true;
+  $("controles").hidden=true;
+  $("ajuda").hidden=true;
+  $("info").hidden=true;
+}
+function painel(titulo,html,botoes){
+  const p=$("painel");
+  p.innerHTML=`<h2 id="painel-titulo" tabindex="-1"></h2>${html}`;
+  $("painel-titulo").textContent=titulo;
+  if(botoes.length){
+    const acoes=document.createElement("div");
+    acoes.className="botoes";
+    for(const [txt,fn] of botoes){
+      const b=document.createElement("button");
+      b.type="button";
+      if(acoes.children.length===0)b.className="pri";
+      b.textContent=txt;
+      b.onclick=fn;
+      acoes.appendChild(b);
+    }
+    p.appendChild(acoes);
+  }
+  p.hidden=false;
+  $("painel-titulo").focus({preventScroll:true});
+  p.scrollIntoView({block:"nearest"});
+}
+function suspender(){
+  if(!rodando)return;
+  pausar();
+  painel("Partida pausada","<p>Quando estiver pronto, continue de onde parou.</p>",[["Continuar",jogar]]);
+}
+$("pausa").onclick=suspender;
+
+function pergunta(){
+  const f=CONFIG.fases[n];let tentou=false;
+  painel("Fase concluída! Responda para avançar",`<p>${f.pergunta}</p><p id="ret" role="status"></p>`,[]);
+  f.opcoes.forEach((o,i)=>{const b=document.createElement("button");b.className="op";b.textContent=o;
+    b.onclick=()=>{if(i!==f.certa){tentou=true;b.disabled=true;$("ret").className="bad";$("ret").textContent="Ainda não. "+f.dica;return}
+      pontos+=tentou?20:50;placar();
+      if(n<NIVEIS.length-1)painel("Resposta certa!",`<p>${CONFIG.fases[n+1].nome}. ${CONFIG.fases[n+1].missao}</p>`,[["Ir para a próxima fase",()=>{carregar(n+1);jogar()}]]);
+      else final()};
+    $("painel").appendChild(b)});
+}
+function final(){
+  painel("Rádio Mangue",`<p>${CONFIG.chamadaFinal}</p><label for="recado">Seu recado</label><textarea id="recado" placeholder="Para cuidar do manguezal de Cairu, podemos…"></textarea><p id="ret" role="status"></p>`,
+   [["Copiar recado",()=>{const a=$("recado"),t=a.value.trim(),ret=$("ret");
+      if(t.length<40){ret.className="bad";ret.textContent="Desenvolva um pouco mais o recado.";return}
+      const texto=`RÁDIO MANGUE\n${t}\n\nResgate do Mangue: ${pontos} pontos.`;
+      const manual=()=>{if(!a.isConnected)return;a.focus();a.setSelectionRange(0,a.value.length);ret.className="ok";ret.textContent="O recado está selecionado. Copie e envie ao professor."};
+      try{navigator.clipboard.writeText(texto).then(()=>{ret.className="ok";ret.textContent="Recado copiado. Cole e envie ao professor."},manual)}catch(e){manual()}}],
+    ["Jogar de novo",inicio]]);
+}
+function inicio(){
+  pausar();
+  pontos=0;
+  carregar(0);
+  $("placar").hidden=true;
+  painel("Uma missão pelo manguezal de Cairu",
+    `<p>Ajude ${CONFIG.heroi} a recolher resíduos, atravessar os canais e levar um recado à rádio comunitária.</p>
+     <p class="ajuda">Segure uma seta para andar e toque em Pular sem soltar a direção quando chegar à beira do canal.</p>`,
+    [["Começar missão",jogar]]);
+}
+
+let audio, somAtivo=true;
+$("som").onclick=()=>{
+  somAtivo=!somAtivo;
+  $("som").setAttribute("aria-pressed",somAtivo);
+  $("som").textContent=somAtivo?"Som":"Som desligado";
+};
+function som(f,d){
+  if(!somAtivo)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audio.createOscillator(),v=audio.createGain();
+    o.type="square";o.frequency.value=f;v.gain.value=.04;
+    o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+
+const MAPA={ArrowLeft:"esq",KeyA:"esq",ArrowRight:"dir",KeyD:"dir",ArrowUp:"pulo",KeyW:"pulo",Space:"pulo",ShiftLeft:"corre",ShiftRight:"corre"};
+addEventListener("keydown",e=>{
+  if(e.code==="Escape"&&rodando){e.preventDefault();suspender();return}
+  if(e.target instanceof HTMLButtonElement&&e.code==="Space")return;
+  const k=MAPA[e.code];
+  if(k&&rodando){
+    keys[k]=true;
+    if(k==="pulo"&&!e.repeat)puloPedido=true;
+    e.preventDefault();
+  }
+});
+addEventListener("keyup",e=>{const k=MAPA[e.code];if(k)keys[k]=false});
+addEventListener("blur",soltar);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)suspender()});
+addEventListener("pagehide",suspender);
+document.querySelectorAll("#controles button").forEach(b=>{const k=b.dataset.k;
+  b.addEventListener("pointerdown",e=>{
+    if(!rodando)return;
+    e.preventDefault();
+    try{b.setPointerCapture(e.pointerId)}catch(x){}
+    keys[k]=true;
+    if(k==="pulo")puloPedido=true;
+    b.classList.add("ativo");
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{keys[k]=false;b.classList.remove("ativo")}));
+  b.addEventListener("contextmenu",e=>e.preventDefault())});
+/* usado nos testes automáticos */
+window.__jogo={keys,passo,carregar,desenhar,estado:()=>st,ativar:v=>rodando=v,NIVEIS};
+inicio();
+})();
+</script>
+</body>
+</html>
