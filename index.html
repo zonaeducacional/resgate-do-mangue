@@ -146,6 +146,7 @@ textarea { width: 100%; min-height: 116px; resize: vertical; padding: 10px; bord
 
 </head>
 <body>
+<audio id="trilha" src="./audio/monume-8-bit-retro-629800.mp3" loop preload="none"></audio>
 <main>
   <header class="topo">
     <div><p class="local">Cairu · Bahia</p><h1>Resgate do Mangue</h1></div>
@@ -302,6 +303,7 @@ function jogar(){
   for(const nome of ["placar","controles","pausa","info","ajuda"])$(nome).hidden=false;
   cancelAnimationFrame(id);
   rodando=true;
+  atualizarTrilha();
   ultimo=performance.now();
   id=requestAnimationFrame(ciclo);
   cv.focus({preventScroll:true});
@@ -309,6 +311,7 @@ function jogar(){
 }
 function pausar(){
   rodando=false;
+  atualizarTrilha();
   cancelAnimationFrame(id);
   soltar();
   $("pausa").hidden=true;
@@ -365,6 +368,7 @@ function final(){
 }
 function inicio(){
   pausar();
+  trilha.currentTime=0;
   pontos=0;
   carregar(0);
   $("placar").hidden=true;
@@ -374,20 +378,65 @@ function inicio(){
     [["Começar missão",jogar]]);
 }
 
-let audio, somAtivo=true;
+const trilha=$("trilha");
+const volumeTrilha=.16, volumeEfeitos=.07;
+let audio, ganhoTrilha, ganhoEfeitos, somAtivo=true;
+
+function prepararAudio(){
+  if(!audio){
+    const Contexto=window.AudioContext||window.webkitAudioContext;
+    if(!Contexto)return;
+    audio=new Contexto();
+    ganhoEfeitos=audio.createGain();
+    ganhoEfeitos.gain.value=volumeEfeitos;
+    ganhoEfeitos.connect(audio.destination);
+    try{
+      const volume=audio.createGain();
+      volume.gain.value=volumeTrilha;
+      audio.createMediaElementSource(trilha).connect(volume);
+      volume.connect(audio.destination);
+      ganhoTrilha=volume;
+    }catch(e){}
+  }
+  if(audio.state==="suspended")audio.resume().catch(()=>{});
+}
+
+function atualizarTrilha(){
+  if(!somAtivo||!rodando){
+    trilha.pause();
+    return;
+  }
+  try{prepararAudio()}catch(e){}
+  trilha.volume=ganhoTrilha?1:volumeTrilha;
+  trilha.play().catch(()=>{});
+}
+
 $("som").onclick=()=>{
   somAtivo=!somAtivo;
   $("som").setAttribute("aria-pressed",somAtivo);
   $("som").textContent=somAtivo?"Som":"Som desligado";
+  if(ganhoEfeitos)ganhoEfeitos.gain.value=somAtivo?volumeEfeitos:0;
+  atualizarTrilha();
 };
+
 function som(f,d){
-  if(!somAtivo)return;
-  try{
-    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
-    const o=audio.createOscillator(),v=audio.createGain();
-    o.type="square";o.frequency.value=f;v.gain.value=.04;
-    o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d);
-  }catch(e){}
+  if(!somAtivo||!ganhoEfeitos)return;
+  const agora=audio.currentTime;
+  if(ganhoTrilha&&rodando&&!trilha.paused){
+    const volume=ganhoTrilha.gain;
+    volume.cancelScheduledValues(agora);
+    volume.setTargetAtTime(volumeTrilha*.42,agora,.012);
+    volume.setTargetAtTime(volumeTrilha,agora+d,.075);
+  }
+  const o=audio.createOscillator(),v=audio.createGain();
+  o.type="square";
+  o.frequency.value=f;
+  v.gain.setValueAtTime(1,agora);
+  v.gain.setTargetAtTime(0,agora+Math.max(0,d-.025),.008);
+  o.connect(v);
+  v.connect(ganhoEfeitos);
+  o.start();
+  o.stop(agora+d);
 }
 
 const MAPA={ArrowLeft:"esq",KeyA:"esq",ArrowRight:"dir",KeyD:"dir",ArrowUp:"pulo",KeyW:"pulo",Space:"pulo",ShiftLeft:"corre",ShiftRight:"corre"};
