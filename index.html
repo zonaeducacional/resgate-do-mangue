@@ -380,7 +380,7 @@ function inicio(){
 
 const trilha=$("trilha");
 const volumeTrilha=.16, volumeEfeitos=.07;
-let audio, ganhoTrilha, ganhoEfeitos, somAtivo=true;
+let audio, ganhoTrilha, ganhoEfeitos, restaurarVolume, somAtivo=true;
 
 function prepararAudio(){
   if(!audio){
@@ -390,13 +390,16 @@ function prepararAudio(){
     ganhoEfeitos=audio.createGain();
     ganhoEfeitos.gain.value=volumeEfeitos;
     ganhoEfeitos.connect(audio.destination);
-    try{
-      const volume=audio.createGain();
-      volume.gain.value=volumeTrilha;
-      audio.createMediaElementSource(trilha).connect(volume);
-      volume.connect(audio.destination);
-      ganhoTrilha=volume;
-    }catch(e){}
+    // Navegadores podem silenciar fontes de mídia file: no Web Audio.
+    if(location.protocol!=="file:"){
+      try{
+        const volume=audio.createGain();
+        volume.gain.value=volumeTrilha;
+        audio.createMediaElementSource(trilha).connect(volume);
+        volume.connect(audio.destination);
+        ganhoTrilha=volume;
+      }catch(e){}
+    }
   }
   if(audio.state==="suspended")audio.resume().catch(()=>{});
 }
@@ -422,11 +425,18 @@ $("som").onclick=()=>{
 function som(f,d){
   if(!somAtivo||!ganhoEfeitos)return;
   const agora=audio.currentTime;
-  if(ganhoTrilha&&rodando&&!trilha.paused){
-    const volume=ganhoTrilha.gain;
-    volume.cancelScheduledValues(agora);
-    volume.setTargetAtTime(volumeTrilha*.42,agora,.012);
-    volume.setTargetAtTime(volumeTrilha,agora+d,.075);
+  if(rodando&&!trilha.paused){
+    const volumeBaixo=volumeTrilha*.42;
+    if(ganhoTrilha){
+      const volume=ganhoTrilha.gain;
+      volume.cancelScheduledValues(agora);
+      volume.setTargetAtTime(volumeBaixo,agora,.012);
+      volume.setTargetAtTime(volumeTrilha,agora+d,.075);
+    }else{
+      clearTimeout(restaurarVolume);
+      trilha.volume=volumeBaixo;
+      restaurarVolume=setTimeout(()=>{trilha.volume=volumeTrilha},d*1000);
+    }
   }
   const o=audio.createOscillator(),v=audio.createGain();
   o.type="square";
